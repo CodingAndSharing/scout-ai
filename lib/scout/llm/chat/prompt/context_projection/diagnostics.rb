@@ -94,7 +94,7 @@ module Chat
       end
 
       def emit(kind, data)
-        Log.medium("Context projection #{kind}: #{JSON.generate(data)}")
+        Log.low("Context projection #{kind}: #{JSON.generate(data)}")
       end
 
       # Strategy-local diagnostics. The projected prefix is not a provider

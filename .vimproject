@@ -74,6 +74,12 @@ scout-ai=$PWD filter="*.rb *.rake Rakefile *.rdoc *.R *.sh *.js *.haml *.sass *.
      prompt.rb
      prompt=prompt{
       context_projection.rb
+      declare_intent.rb
+      epoch_tool_compactation.rb
+      inbox.rb
+      shorten_tools.rb
+      shorten_tools_epoch.rb
+      shorten_tools_epoch_increment.rb
       context_projection=context_projection{
        calibration.rb
        diagnostics.rb
@@ -81,12 +87,6 @@ scout-ai=$PWD filter="*.rb *.rake Rakefile *.rdoc *.R *.sh *.js *.haml *.sass *.
        retention.rb
        retirement.rb
       }
-      declare_intent.rb
-      epoch_tool_compactation.rb
-      inbox.rb
-      shorten_tools.rb
-      shorten_tools_epoch.rb
-      shorten_tools_epoch_increment.rb
      }
     }
     ask.rb

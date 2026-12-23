@@ -226,6 +226,11 @@ module LLM
     return_path = return_path == true || return_path.to_s == 'true'
     begin
       save_as = parameters.delete(:save_as) if parameters.include?(:save_as) && workflow_save_as_option?(workflow.task_info(task_name.to_sym))
+      save_as = nil if save_as && ['', 'false', 'no'].include?(save_as.to_s.downcase.strip)
+      if save_as && ['true', 'yes'].include?(save_as.to_s.downcase.strip)
+        Log.warn "Ignoring suspicious save_as: #{save_as.to_s}"
+        save_as = nil
+      end
       live = workflow.exec_exports.include?(task_name.to_sym) || exec_type.to_s == 'exec'
       destination = workflow_save_destination(save_as, persisted: !live) unless save_as.nil?
       # Native JSON inputs have historically been exposed as strings. Accept
