@@ -81,7 +81,29 @@ module LLM
   # jobs, MCP servers, knowledge bases) never receive them. The recorded
   # tool call keeps the model's original arguments for provenance and
   # context retention.
-  def self.process_calls(tools, calls, save_file: nil, request_context: nil, annotations: nil, &block)
+  #
+  # Staged controllers may pass the original proposals as history_calls
+  # alongside policy-checked execution calls. Check the entire pairing
+  # before dispatch and snapshot it before handlers can mutate nested values.
+  def self.process_calls(tools, calls, save_file: nil, request_context: nil, annotations: nil, history_calls: nil, &block)
+    calls = calls.to_a
+    if history_calls && history_calls.size != calls.size
+      raise ArgumentError, "History and execution call counts differ"
+    end
+    recorded_calls = calls.each_with_index.map do |execution, index|
+      original = IndiferentHash.setup((history_calls ? history_calls[index] : execution).dup)
+      if history_calls
+        id, name = call_id_name_and_arguments(original)
+        actual = call_id_name_and_arguments(IndiferentHash.setup(execution.dup))
+        unless id && name && [id, name] == actual.first(2)
+          raise ArgumentError, "History and execution calls differ at index #{index}"
+        end
+      end
+      record = {'name' => original['name']}.merge(original.except('name'))
+      record['id'] = record.delete('call_id') if record['call_id']
+      record.to_json
+    end
+
     max_content_length = LLM.max_content_length
     IndiferentHash.setup tools
     annotations = IndiferentHash.setup annotations if annotations
@@ -188,16 +210,11 @@ module LLM
 
       content = content.to_s if Numeric === content
 
-      function_call = tool_call.dup
-      function_call = {'name' => tool_call['name']}.merge tool_call.except('name')
-
-      function_call['id'] = function_call.delete('call_id') if function_call.dig('call_id')
-
       [
         function_name,
         function_arguments,
         tool_call_id,
-        IndiferentHash.setup({role: "function_call", content: function_call.to_json}),
+        IndiferentHash.setup({role: "function_call", content: recorded_calls[call_position]}),
         content
       ]
     end
